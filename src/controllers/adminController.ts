@@ -213,6 +213,7 @@ export async function getBookings(
         previous,
         adults,
         kids,
+        infants,
         executive,
         active,
         payment_mode AS "paymentMode",
@@ -269,6 +270,7 @@ export async function createBooking(
           previous,
           adults,
           kids,
+          infants,
           executive,
           active,
           payment_mode,
@@ -300,6 +302,7 @@ export async function createBooking(
         previous = EXCLUDED.previous,
         adults = EXCLUDED.adults,
         kids = EXCLUDED.kids,
+        infants = EXCLUDED.infants,
         executive = EXCLUDED.executive,
         active = EXCLUDED.active,
         payment_mode = EXCLUDED.payment_mode,
@@ -314,6 +317,7 @@ export async function createBooking(
         previous,
         adults,
         kids,
+        infants,
         executive,
         active,
         payment_mode AS "paymentMode",
@@ -330,6 +334,7 @@ export async function createBooking(
         b.previous || 0,
         b.adults || 1,
         b.kids || 0,
+        b.infants || 0,
         b.executive,
         b.active ?? true,
         b.paymentMode || 'BANK TRANSFER',
@@ -548,7 +553,7 @@ export async function updateBookingStatus(req: Request, res: Response) {
     const result = await queryDatabase(
       `UPDATE bookings SET active = $1 WHERE id = $2
        RETURNING id, customer, route, date, amount, received, previous, adults,
-                 kids, executive, active, payment_mode AS "paymentMode", remarks,
+                 kids, infants, executive, active, payment_mode AS "paymentMode", remarks,
                  created_at AS "createdAt"`,
       [active, req.params.bookingId]
     );

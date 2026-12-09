@@ -239,6 +239,7 @@ export async function initializeDatabase(): Promise<void> {
         previous NUMERIC NOT NULL DEFAULT 0,
         adults INT NOT NULL DEFAULT 1,
         kids INT NOT NULL DEFAULT 0,
+        infants INT NOT NULL DEFAULT 0,
         executive VARCHAR(100) NOT NULL,
         active BOOLEAN NOT NULL DEFAULT TRUE,
         payment_mode VARCHAR(50) NOT NULL,
@@ -270,6 +271,9 @@ export async function initializeDatabase(): Promise<void> {
     `);
   await queryDatabase(`
       ALTER TABLE bookings ADD COLUMN IF NOT EXISTS kids INT NOT NULL DEFAULT 0
+    `);
+  await queryDatabase(`
+      ALTER TABLE bookings ADD COLUMN IF NOT EXISTS infants INT NOT NULL DEFAULT 0
     `);
   await queryDatabase(`
       ALTER TABLE bookings ADD COLUMN IF NOT EXISTS executive VARCHAR(100) NOT NULL DEFAULT ''

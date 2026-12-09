@@ -32,7 +32,7 @@ export async function getTeamLeadCustomers(_req: TeamLeadRequest, res: Response)
 
 export async function getTeamLeadBookings(_req: TeamLeadRequest, res: Response) {
   const result = await queryDatabase(`
-    SELECT id, customer, route, date, amount, received, previous, adults, kids,
+    SELECT id, customer, route, date, amount, received, previous, adults, kids, infants,
            executive, active, payment_mode AS "paymentMode", remarks,
            created_at AS "createdAt"
     FROM bookings

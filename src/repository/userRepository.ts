@@ -167,7 +167,7 @@ export async function findAdminCustomerByCredentials(name: string, password: str
 
 export async function findApprovedBookingsForCustomer(name: string) {
   const result = await queryDatabase(
-    `SELECT id, customer, route, date, amount, received, previous, adults, kids,
+    `SELECT id, customer, route, date, amount, received, previous, adults, kids, infants,
             executive, active, payment_mode AS "paymentMode", remarks
      FROM bookings
      WHERE LOWER(TRIM(customer)) = LOWER(TRIM($1)) AND active = TRUE
