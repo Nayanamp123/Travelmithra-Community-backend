@@ -29,6 +29,7 @@ type CreateUserData = {
   referredBy: number | null;
   role: string;
   salesExecutive?: string | null;
+  dateOfBirth?: string | null;
 };
 
 function mapUserRow(row: UserRow): User {
@@ -79,8 +80,8 @@ export async function findUserByReferralCode(code: string): Promise<{ id: number
 
 export async function insertUser(data: CreateUserData): Promise<User> {
   const result = await queryDatabase<UserRow>(
-    'INSERT INTO users (name, email, username, phone, avatar, password, referral_code, referred_by, role, consultant_id, terms_accepted, terms_version, terms_accepted_at, sales_executive) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CURRENT_TIMESTAMP, $13) RETURNING id, name, email, avatar, referral_code, referred_by, role, consultant_id, sales_executive',
-    [data.name, data.email, data.username, data.phone, data.avatar || null, data.passwordHash, data.referralCode, data.referredBy, data.role, data.consultantId, data.termsAccepted, 'agent-rules-v1', data.salesExecutive || null]
+    'INSERT INTO users (name, email, username, phone, avatar, password, referral_code, referred_by, role, consultant_id, terms_accepted, terms_version, terms_accepted_at, sales_executive, date_of_birth) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, CURRENT_TIMESTAMP, $13, $14) RETURNING id, name, email, avatar, referral_code, referred_by, role, consultant_id, sales_executive',
+    [data.name, data.email, data.username, data.phone, data.avatar || null, data.passwordHash, data.referralCode, data.referredBy, data.role, data.consultantId, data.termsAccepted, 'agent-rules-v1', data.salesExecutive || null, data.dateOfBirth || null]
   );
   return mapUserRow(result.rows[0]);
 }

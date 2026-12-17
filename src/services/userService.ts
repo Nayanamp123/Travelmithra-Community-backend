@@ -69,7 +69,8 @@ export async function registerUser(
   termsAccepted = false,
   role = 'agent',
   salesExecutive?: string | null,
-  consultantId?: string
+  consultantId?: string,
+  dateOfBirth?: string | null
 ): Promise<User> {
   const existing = await findUserByEmail(username);
   if (existing) {
@@ -103,6 +104,7 @@ export async function registerUser(
     referredBy,
     role,
     salesExecutive,
+    dateOfBirth,
   });
 }
 

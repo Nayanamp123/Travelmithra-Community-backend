@@ -8,16 +8,25 @@ import { sendOtpEmail } from '../services/emailService';
 
 const otpHash = (otp: string) => crypto.createHash('sha256').update(otp).digest('hex');
 
+export async function listAtcs(_req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await queryDatabase<{ name: string; email: string; phone: string | null }>(
+      `SELECT name, email, phone FROM users WHERE role IN ('agent', 'sales_executive') ORDER BY name ASC`
+    );
+    res.json(result.rows);
+  } catch (error) { next(error); }
+}
+
 export async function register(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, username, phone, password, avatar, referralCode, termsAccepted, consultantId, salesExecutive } = req.body;
+    const { name, username, phone, password, avatar, referralCode, termsAccepted, consultantId, salesExecutive, role = 'agent', dateOfBirth } = req.body;
     if (!name || !username || !phone || !password) {
       return res.status(400).json({ error: 'Name, username, phone, and password are required' });
     }
     if (termsAccepted !== true) return res.status(400).json({ error: 'You must agree to the agent rules and regulations' });
     // Every completed member registration is an agent. Keep the role and
     // consultant ID in their intended argument positions.
-    const user = await registerUser(name, username, phone, password, avatar, referralCode, true, 'agent', salesExecutive, consultantId);
+    const user = await registerUser(name, username, phone, password, avatar, referralCode, true, role === 'member' ? 'member' : 'agent', salesExecutive, consultantId, dateOfBirth);
     res.status(201).json({ message: 'User registered successfully', user });
   } catch (error) {
     next(error);
@@ -26,13 +35,13 @@ export async function register(req: Request, res: Response, next: NextFunction) 
 
 export async function sendRegistrationOtp(req: Request, res: Response, next: NextFunction) {
   try {
-    const { name, username, phone, password, avatar, referralCode, termsAccepted, consultantId, salesExecutive } = req.body;
+    const { name, username, phone, password, avatar, referralCode, termsAccepted, consultantId, salesExecutive, role = 'agent', dateOfBirth } = req.body;
     if (!name || !username || !phone || !password || !/^\S+@\S+\.\S+$/.test(String(username)) || termsAccepted !== true) return res.status(400).json({ error: 'Valid name, email, phone, password, and accepted terms are required' });
     const existing = await queryDatabase('SELECT id FROM users WHERE email = $1 OR username = $1', [String(username).trim()]);
     if (existing.rows.length) return res.status(400).json({ error: 'Email is already registered' });
     const challengeId = crypto.randomUUID();
     const otp = String(crypto.randomInt(100000, 1000000));
-    await queryDatabase('INSERT INTO agent_registration_otps (challenge_id, payload, otp_hash, expires_at) VALUES ($1, $2, $3, CURRENT_TIMESTAMP + INTERVAL \'10 minutes\')', [challengeId, { name, username, phone, password, avatar, referralCode, termsAccepted, consultantId, salesExecutive }, otpHash(otp)]);
+    await queryDatabase('INSERT INTO agent_registration_otps (challenge_id, payload, otp_hash, expires_at) VALUES ($1, $2, $3, CURRENT_TIMESTAMP + INTERVAL \'10 minutes\')', [challengeId, { name, username, phone, password, avatar, referralCode, termsAccepted, consultantId, salesExecutive, role, dateOfBirth }, otpHash(otp)]);
     await sendOtpEmail(String(username).trim(), otp);
     res.json({ message: 'Registration OTP sent', challengeId, maskedEmail: `${String(username).slice(0, 2)}***${String(username).slice(String(username).indexOf('@'))}` });
   } catch (error) { next(error); }
@@ -47,7 +56,7 @@ export async function verifyRegistrationOtp(req: Request, res: Response, next: N
     await queryDatabase('UPDATE agent_registration_otps SET attempts = attempts + 1 WHERE challenge_id = $1', [challengeId]);
     if (!/^\d{6}$/.test(String(otp)) || row.otp_hash !== otpHash(String(otp))) return res.status(401).json({ error: 'Invalid OTP' });
     const p = row.payload;
-    const user = await registerUser(p.name, p.username, p.phone, p.password, p.avatar, p.referralCode, true, 'agent', p.salesExecutive, p.consultantId);
+    const user = await registerUser(p.name, p.username, p.phone, p.password, p.avatar, p.referralCode, true, p.role === 'member' ? 'member' : 'agent', p.salesExecutive, p.consultantId, p.dateOfBirth);
     await queryDatabase('DELETE FROM agent_registration_otps WHERE challenge_id = $1', [challengeId]);
     res.status(201).json({ message: 'User registered successfully', user });
   } catch (error) { next(error); }
@@ -81,14 +90,6 @@ export async function login(req: Request, res: Response, next: NextFunction) {
     const bookings = user.role === 'customer'
       ? await findApprovedBookingsForCustomer(user.name)
       : [];
-    if (user.role === 'agent' || user.role === 'sales_executive') {
-      if (!user.email) return res.status(400).json({ error: 'No email address is registered for this agent' });
-      const challengeId = crypto.randomUUID();
-      const otp = String(crypto.randomInt(100000, 1000000));
-      await queryDatabase('INSERT INTO agent_login_otps (challenge_id, user_id, otp_hash, expires_at) VALUES ($1, $2, $3, CURRENT_TIMESTAMP + INTERVAL \'10 minutes\')', [challengeId, user.id, otpHash(otp)]);
-      await sendOtpEmail(user.email, otp);
-      return res.json({ message: 'OTP sent', otpRequired: true, challengeId, maskedEmail: `${String(user.email).slice(0, 2)}***${String(user.email).slice(String(user.email).indexOf('@'))}` });
-    }
     res.json({ message: 'Login successful', user, bookings });
   } catch (error) {
     next(error);

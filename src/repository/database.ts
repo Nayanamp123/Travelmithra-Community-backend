@@ -121,6 +121,7 @@ export async function initializeDatabase(): Promise<void> {
   await queryDatabase("ALTER TABLE users ADD COLUMN IF NOT EXISTS sales_executive VARCHAR(50)");
   await queryDatabase('ALTER TABLE users ADD COLUMN IF NOT EXISTS username VARCHAR(255)');
   await queryDatabase('ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(50)');
+  await queryDatabase('ALTER TABLE users ADD COLUMN IF NOT EXISTS date_of_birth DATE');
   await queryDatabase(`CREATE TABLE IF NOT EXISTS agent_login_otps (challenge_id UUID PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, otp_hash VARCHAR(64) NOT NULL, expires_at TIMESTAMP NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
   await queryDatabase(`CREATE TABLE IF NOT EXISTS agent_registration_otps (challenge_id UUID PRIMARY KEY, payload JSONB NOT NULL, otp_hash VARCHAR(64) NOT NULL, expires_at TIMESTAMP NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
   await queryDatabase('ALTER TABLE users ADD COLUMN IF NOT EXISTS terms_accepted BOOLEAN NOT NULL DEFAULT FALSE');
@@ -133,6 +134,19 @@ export async function initializeDatabase(): Promise<void> {
     SET role = 'team_lead'
     WHERE UPPER(TRIM(name)) IN ('SANJU', 'UMA MAHESHWARI')
   `);
+  const teamLeadAccounts = [
+    { name: 'BISMI', password: 'BISMI@567', code: 'TL-BISMI' },
+    { name: 'DEVIKA', password: 'DEVIKA@567', code: 'TL-DEVIKA' },
+  ];
+  for (const account of teamLeadAccounts) {
+    const passwordHash = crypto.createHash('sha256').update(account.password).digest('hex');
+    await queryDatabase(
+      `INSERT INTO users (name, email, username, phone, password, referral_code, role, terms_accepted, terms_version, terms_accepted_at)
+       SELECT $1::text, $1::text, $1::text, '', $2::text, $3::text, 'team_lead', TRUE, 'team-lead-v1', CURRENT_TIMESTAMP
+       WHERE NOT EXISTS (SELECT 1 FROM users WHERE UPPER(email) = UPPER($1::text) OR UPPER(username) = UPPER($1::text))`,
+      [account.name, passwordHash, account.code]
+    );
+  }
   await ensureReferralCodes();
   await queryDatabase('ALTER TABLE users ALTER COLUMN referral_code SET NOT NULL');
   await queryDatabase('CREATE UNIQUE INDEX IF NOT EXISTS users_referral_code_unique ON users(referral_code)');

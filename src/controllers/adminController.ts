@@ -290,7 +290,8 @@ export async function createBooking(
           $10,
           $11,
           $12,
-          $13
+          $13,
+          $14
         )
       ON CONFLICT (id)
       DO UPDATE SET
@@ -441,13 +442,12 @@ export async function createReward(
     } = req.body;
 
     if (
-      !agent ||
       !traveler ||
       Number(amount) <= 0
     ) {
       return res.status(400).json({
         error:
-          'Agent, traveler, and a positive reward amount are required',
+          'Traveler and a positive reward amount are required',
       });
     }
 
