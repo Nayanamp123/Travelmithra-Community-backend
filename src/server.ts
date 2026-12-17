@@ -13,7 +13,7 @@ import teamLeadRoutes from './routes/teamLeadRoutes';
 dotenv.config();
 
 const app = express();
-const port = Number(process.env.PORT || 4000);
+const port = Number(process.env.PORT || 4001);
 
 // Profile images are compressed in the browser, but allow enough room for the
 // resulting base64 payload during registration and profile updates.
@@ -53,14 +53,6 @@ function listenWithFallback(portNumber: number): Promise<number> {
     });
 
     server.on('error', (error: NodeJS.ErrnoException) => {
-      if (error.code === 'EADDRINUSE' && portNumber < 65535) {
-        console.warn(`Port ${portNumber} is busy, trying ${portNumber + 1}...`);
-        server.close(() => {
-          listenWithFallback(portNumber + 1).then(resolve).catch(reject);
-        });
-        return;
-      }
-
       reject(error);
     });
   });

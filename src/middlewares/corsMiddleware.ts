@@ -5,7 +5,7 @@ const defaultCorsOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:4000',
-  'http://localhost:4002',
+  'http://localhost:4001',
   'https://travelmithra-community-frontend-39psl1crb.vercel.app',
   'https://dev.travelmithra.com',
   'https://club.travelmithra.com',
