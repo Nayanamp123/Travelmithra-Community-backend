@@ -141,6 +141,14 @@ export async function initializeDatabase(): Promise<void> {
   for (const account of teamLeadAccounts) {
     const passwordHash = crypto.createHash('sha256').update(account.password).digest('hex');
     await queryDatabase(
+      `UPDATE users
+       SET name = $1::text, email = $1::text, username = $1::text, password = $2::text,
+           role = 'team_lead', terms_accepted = TRUE, terms_version = 'team-lead-v1',
+           terms_accepted_at = COALESCE(terms_accepted_at, CURRENT_TIMESTAMP)
+       WHERE UPPER(TRIM(email)) = UPPER($1::text) OR UPPER(TRIM(username)) = UPPER($1::text)`,
+      [account.name, passwordHash]
+    );
+    await queryDatabase(
       `INSERT INTO users (name, email, username, phone, password, referral_code, role, terms_accepted, terms_version, terms_accepted_at)
        SELECT $1::text, $1::text, $1::text, '', $2::text, $3::text, 'team_lead', TRUE, 'team-lead-v1', CURRENT_TIMESTAMP
        WHERE NOT EXISTS (SELECT 1 FROM users WHERE UPPER(email) = UPPER($1::text) OR UPPER(username) = UPPER($1::text))`,
