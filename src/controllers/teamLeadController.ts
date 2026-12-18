@@ -21,6 +21,24 @@ export async function getTeamLeadAgents(req: TeamLeadRequest, res: Response) {
   return res.json({ agents: result.rows });
 }
 
+export async function getTeamLeadMembers(req: TeamLeadRequest, res: Response) {
+  const result = await queryDatabase(`
+    SELECT m.id, m.name, m.email, m.phone, m.sales_executive AS "agentName",
+           m.created_at AS "createdAt"
+    FROM users m
+    WHERE m.role = 'member'
+      AND ($1 = TRUE OR EXISTS (
+        SELECT 1 FROM users a
+        WHERE a.role IN ('agent', 'sales_executive')
+          AND LOWER(TRIM(COALESCE(a.sales_executive, ''))) = LOWER(TRIM($2))
+          AND (LOWER(TRIM(m.sales_executive)) = LOWER(TRIM(a.name))
+            OR LOWER(TRIM(m.sales_executive)) = LOWER(TRIM(a.email)))
+      ))
+    ORDER BY m.name ASC
+  `, [hasFullTeamLeadView(req), leadName(req)]);
+  return res.json({ members: result.rows });
+}
+
 export async function getTeamLeadCustomers(_req: TeamLeadRequest, res: Response) {
   const result = await queryDatabase(`
     SELECT id, name, email, phone, trips, joined, active, created_at AS "createdAt"
