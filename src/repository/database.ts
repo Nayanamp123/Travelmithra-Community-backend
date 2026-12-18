@@ -4,8 +4,11 @@ import path from 'path';
 import pkg from 'pg';
 import type { QueryResult } from 'pg';
 
-// Resolve the backend env file independently of the process working directory.
+// Support both layouts: the current repository-root .env and the legacy
+// backend/.env location. Existing environment variables always win.
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../backend/.env') });
+dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
 const { Pool } = pkg;
 
