@@ -23,7 +23,8 @@ export async function getTeamLeadAgents(req: TeamLeadRequest, res: Response) {
 
 export async function getTeamLeadMembers(req: TeamLeadRequest, res: Response) {
   const result = await queryDatabase(`
-    SELECT m.id, m.name, m.email, m.phone, m.sales_executive AS "agentName",
+    SELECT m.id, m.name, m.email, m.phone, m.date_of_birth AS "dateOfBirth",
+           m.sales_executive AS "agentName",
            m.created_at AS "createdAt"
     FROM users m
     WHERE m.role = 'member'

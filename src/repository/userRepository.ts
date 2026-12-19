@@ -14,6 +14,7 @@ type UserRow = {
   created_at?: string;
   updated_at?: string;
   referred_by_name?: string | null;
+  date_of_birth?: string | null;
 };
 
 type CreateUserData = {
@@ -96,7 +97,7 @@ export async function findUserById(userId: number): Promise<User | null> {
 
 export async function findAllUsersWithReferrer(): Promise<User[]> {
   const result = await queryDatabase<UserRow>(
-    `SELECT u.id, u.name, u.email, u.avatar, u.phone, u.role, u.sales_executive, u.created_at, u.referral_code, u.referred_by, r.name AS referred_by_name
+    `SELECT u.id, u.name, u.email, u.avatar, u.phone, u.role, u.sales_executive, u.created_at, u.referral_code, u.referred_by, u.date_of_birth, r.name AS referred_by_name
      FROM users u
      LEFT JOIN users r ON u.referred_by = r.id
      ORDER BY u.name ASC`
