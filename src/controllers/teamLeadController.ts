@@ -24,6 +24,7 @@ export async function getTeamLeadAgents(req: TeamLeadRequest, res: Response) {
 export async function getTeamLeadMembers(req: TeamLeadRequest, res: Response) {
   const result = await queryDatabase(`
     SELECT m.id, m.name, m.email, m.phone, m.date_of_birth AS "dateOfBirth",
+           CASE WHEN m.date_of_birth IS NOT NULL THEN DATE_PART('year', AGE(CURRENT_DATE, m.date_of_birth))::int ELSE NULL END AS age,
            m.sales_executive AS "agentName",
            m.created_at AS "createdAt"
     FROM users m

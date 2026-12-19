@@ -12,6 +12,8 @@ export type User = {
   createdAt?: string;
   updatedAt?: string;
   referredByName?: string | null;
+  dateOfBirth?: string | null;
+  age?: number | null;
 };
 
 export type ReferralStat = {

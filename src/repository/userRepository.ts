@@ -15,6 +15,7 @@ type UserRow = {
   updated_at?: string;
   referred_by_name?: string | null;
   date_of_birth?: string | null;
+  age?: number | null;
 };
 
 type CreateUserData = {
@@ -47,6 +48,8 @@ function mapUserRow(row: UserRow): User {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     referredByName: row.referred_by_name ?? null,
+    dateOfBirth: row.date_of_birth ?? null,
+    age: row.age ?? null,
   };
 }
 
@@ -97,7 +100,9 @@ export async function findUserById(userId: number): Promise<User | null> {
 
 export async function findAllUsersWithReferrer(): Promise<User[]> {
   const result = await queryDatabase<UserRow>(
-    `SELECT u.id, u.name, u.email, u.avatar, u.phone, u.role, u.sales_executive, u.created_at, u.referral_code, u.referred_by, u.date_of_birth, r.name AS referred_by_name
+    `SELECT u.id, u.name, u.email, u.avatar, u.phone, u.role, u.sales_executive, u.created_at, u.referral_code, u.referred_by, u.date_of_birth,
+            CASE WHEN u.date_of_birth IS NOT NULL THEN DATE_PART('year', AGE(CURRENT_DATE, u.date_of_birth))::int ELSE NULL END AS age,
+            r.name AS referred_by_name
      FROM users u
      LEFT JOIN users r ON u.referred_by = r.id
      ORDER BY u.name ASC`
